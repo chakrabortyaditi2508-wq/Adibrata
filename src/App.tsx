@@ -15,11 +15,6 @@ import { LightboxModal } from './components/LightboxModal';
 import { TimelineSection } from './components/TimelineSection';
 import { HeartfeltLetterSection } from './components/HeartfeltLetterSection';
 import { OpenWhenSection } from './components/OpenWhenSection';
-import {
-  fileToResizedDataUrl,
-  loadSavedPhotos,
-  savePhotosMap,
-} from './utils/imageStorage';
 
 /* ============================================================================
  *  EASY-TO-EDIT SCRAPBOOK CONTENT
@@ -97,8 +92,8 @@ const HERO_PHOTOS: MemoryItem[] = [
 const SCRAPBOOK_MEMORIES: MemoryItem[] = [
   {
     id: 'memory-1',
-    image: '', // e.g. '/photos/photo1.jpg'
-    alt: 'A sweet selfie together',
+    image: '/assets/aistudio/Awwleeee_2b409249.jpeg',
+    alt: 'A sweet selfie together with a kiss on the cheek at the station',
     title: 'Sweetest moment',
     date: '',
     location: '',
@@ -107,11 +102,12 @@ const SCRAPBOOK_MEMORIES: MemoryItem[] = [
     tiltDeg: -2.2,
     tapeStyle: 'blush',
     tapePosition: 'center',
+    objectPosition: '58% 42%',
   },
   {
     id: 'memory-2',
-    image: '', // e.g. '/photos/photo2.jpg'
-    alt: 'Mirror selfie together',
+    image: '/assets/aistudio/movie_Date_2_0b77a9e4.jpeg',
+    alt: 'Mirror selfie together in a movie theater lobby',
     title: 'Mirror selfie',
     date: '',
     location: '',
@@ -120,11 +116,12 @@ const SCRAPBOOK_MEMORIES: MemoryItem[] = [
     tiltDeg: 1.9,
     tapeStyle: 'sage',
     tapePosition: 'right',
+    objectPosition: '50% 82%',
   },
   {
     id: 'memory-3',
-    image: '', // e.g. '/photos/photo3.jpg'
-    alt: 'Smiling side by side',
+    image: '/assets/aistudio/Mela_1_cd1e50ba.jpeg',
+    alt: 'Smiling side by side on a lit-up ride at the fair',
     title: 'Side by side',
     date: '',
     location: '',
@@ -133,11 +130,12 @@ const SCRAPBOOK_MEMORIES: MemoryItem[] = [
     tiltDeg: -1.4,
     tapeStyle: 'cream',
     tapePosition: 'left',
+    objectPosition: '50% 65%',
   },
   {
     id: 'memory-4',
-    image: '', // e.g. '/photos/photo4.jpg'
-    alt: 'Smiling together outdoors',
+    image: '/assets/aistudio/Blessing__2b9a66e8.jpeg',
+    alt: 'Smiling together outdoors by the river',
     title: 'Golden smiles',
     date: '',
     location: '',
@@ -146,11 +144,12 @@ const SCRAPBOOK_MEMORIES: MemoryItem[] = [
     tiltDeg: 2.3,
     tapeStyle: 'blush',
     tapePosition: 'left',
+    objectPosition: '50% 45%',
   },
   {
     id: 'memory-5',
-    image: '', // e.g. '/photos/photo5.jpg'
-    alt: 'Resting head gently on shoulder',
+    image: '/assets/aistudio/cute_3_fc882b93.jpeg',
+    alt: 'Resting head gently on shoulder inside the bus in matching denim',
     title: 'Quiet comfort',
     date: '',
     location: '',
@@ -159,11 +158,12 @@ const SCRAPBOOK_MEMORIES: MemoryItem[] = [
     tiltDeg: -2.0,
     tapeStyle: 'sage',
     tapePosition: 'center',
+    objectPosition: '50% 42%',
   },
   {
     id: 'memory-6',
-    image: '', // e.g. '/photos/photo6.jpg'
-    alt: 'Sunny outdoor selfie together',
+    image: '/assets/aistudio/Love_4e267cf0.jpeg',
+    alt: 'Sunny outdoor selfie together by the water with palm trees',
     title: 'Sunlit smiles',
     date: '',
     location: '',
@@ -172,6 +172,7 @@ const SCRAPBOOK_MEMORIES: MemoryItem[] = [
     tiltDeg: 1.6,
     tapeStyle: 'cream',
     tapePosition: 'right',
+    objectPosition: '52% 38%',
   },
 ];
 
@@ -292,9 +293,6 @@ export default function App() {
   });
 
   const [selectedMemoryId, setSelectedMemoryId] = useState<string | null>(null);
-  const [savedPhotos, setSavedPhotos] = useState<Record<string, string>>(() =>
-    loadSavedPhotos()
-  );
 
   useEffect(() => {
     if (isUnlocked) {
@@ -321,40 +319,13 @@ export default function App() {
     setIsUnlocked(false);
   };
 
-  const handleUploadPhoto = async (memoryId: string, file: File) => {
-    try {
-      const dataUrl = await fileToResizedDataUrl(file);
-      setSavedPhotos((prev) => {
-        const next = { ...prev, [memoryId]: dataUrl };
-        savePhotosMap(next);
-        return next;
-      });
-    } catch {
-      // ignore unreadable file errors
-    }
-  };
-
-  const handleRemovePhoto = (memoryId: string) => {
-    setSavedPhotos((prev) => {
-      const next = { ...prev };
-      delete next[memoryId];
-      savePhotosMap(next);
-      return next;
-    });
-  };
-
   if (!isUnlocked) {
     return <PasscodeGate config={PASSCODE_CONFIG} onUnlock={handleUnlock} />;
   }
 
   const heroPrimaryPhoto = HERO_PHOTOS[0];
   const heroSecondaryPhoto = HERO_PHOTOS[1];
-  const galleryMemories: MemoryItem[] = SCRAPBOOK_MEMORIES.map((item) => ({
-    ...item,
-    image: savedPhotos[item.id] || item.image,
-  }));
-  const editableGalleryIds = new Set(SCRAPBOOK_MEMORIES.map((m) => m.id));
-  const allLightboxMemories = [...HERO_PHOTOS, ...galleryMemories];
+  const allLightboxMemories = [...HERO_PHOTOS, ...SCRAPBOOK_MEMORIES];
   const selectedMemory =
     selectedMemoryId !== null
       ? allLightboxMemories.find((m) => m.id === selectedMemoryId) ?? null
@@ -510,9 +481,8 @@ export default function App() {
 
         {/* Un-categorized Polaroid Gallery */}
         <PolaroidGallery
-          memories={galleryMemories}
+          memories={SCRAPBOOK_MEMORIES}
           onSelectMemory={(memory) => setSelectedMemoryId(memory.id)}
-          onUploadPhoto={handleUploadPhoto}
         />
 
         {/* Our First Sixty Days Timeline */}
@@ -547,9 +517,6 @@ export default function App() {
         activeMemory={selectedMemory}
         onClose={() => setSelectedMemoryId(null)}
         onNavigate={(memory) => setSelectedMemoryId(memory.id)}
-        onUploadPhoto={handleUploadPhoto}
-        onRemovePhoto={handleRemovePhoto}
-        editableIds={editableGalleryIds}
       />
     </div>
   );

@@ -1,6 +1,6 @@
-import { ChangeEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, ImagePlus, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { MemoryItem } from '../types';
 
 interface LightboxModalProps {
@@ -8,9 +8,6 @@ interface LightboxModalProps {
   activeMemory: MemoryItem | null;
   onClose: () => void;
   onNavigate: (memory: MemoryItem) => void;
-  onUploadPhoto?: (memoryId: string, file: File) => void;
-  onRemovePhoto?: (memoryId: string) => void;
-  editableIds?: Set<string>;
 }
 
 export function LightboxModal({
@@ -18,12 +15,8 @@ export function LightboxModal({
   activeMemory,
   onClose,
   onNavigate,
-  onUploadPhoto,
-  onRemovePhoto,
-  editableIds,
 }: LightboxModalProps) {
   const [imgFailed, setImgFailed] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setImgFailed(false);
@@ -59,7 +52,6 @@ export function LightboxModal({
   if (!activeMemory) return null;
 
   const currentIndex = memories.findIndex((m) => m.id === activeMemory.id);
-  const isEditable = Boolean(editableIds?.has(activeMemory.id) && onUploadPhoto);
   const hasPhoto = Boolean(activeMemory.image) && !imgFailed;
 
   const goPrev = () => {
@@ -69,15 +61,6 @@ export function LightboxModal({
   const goNext = () => {
     if (memories.length < 2) return;
     onNavigate(memories[(currentIndex + 1) % memories.length]);
-  };
-
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && onUploadPhoto) {
-      setImgFailed(false);
-      onUploadPhoto(activeMemory.id, file);
-    }
-    event.target.value = '';
   };
 
   if (typeof document === 'undefined') return null;
@@ -98,17 +81,6 @@ export function LightboxModal({
         onClick={(e) => e.stopPropagation()}
         className="relative z-50 w-full max-w-4xl max-h-[90vh] overflow-y-auto overscroll-contain bg-[#FAF6F0] rounded-2xl border border-[#DFD3C6] shadow-[0_32px_90px_-20px_rgba(20,14,11,0.55)]"
       >
-        {isEditable && (
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="hidden"
-            aria-label={`Choose photo for ${activeMemory.title}`}
-          />
-        )}
-
         {/* Close button */}
         <button
           type="button"
@@ -121,19 +93,10 @@ export function LightboxModal({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           {/* Left: full Polaroid photo */}
-          <div className="lg:col-span-7 bg-[#F5EFE7] p-4 sm:p-6 flex flex-col items-center justify-center gap-3">
+          <div className="lg:col-span-7 bg-[#F5EFE7] p-4 sm:p-6 flex flex-col items-center justify-center">
             <div className="relative w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#EAE0D5] shadow-sm">
               {!hasPhoto ? (
-                <button
-                  type="button"
-                  onClick={() => isEditable && fileInputRef.current?.click()}
-                  className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-[#F6E6E5]/85 via-[#FAF6F0] to-[#EDF1EA]/85 border border-dashed border-[#D8CBBF] rounded-lg ${
-                    isEditable ? 'cursor-pointer hover:from-[#F2DCD9] hover:to-[#E2EAD9] transition-colors' : ''
-                  }`}
-                  aria-label="Add photo from gallery"
-                >
-                  <ImagePlus className="w-10 h-10 text-[#8A4B4E]/65" strokeWidth={1.5} aria-hidden="true" />
-                </button>
+                <div className="w-full h-full bg-gradient-to-br from-[#F6E6E5]/85 via-[#FAF6F0] to-[#EDF1EA]/85 rounded-lg" />
               ) : activeMemory.imageRotate === -90 ? (
                 <img
                   src={activeMemory.image}
@@ -157,31 +120,6 @@ export function LightboxModal({
                 />
               )}
             </div>
-
-            {isEditable && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#FFFDF9] border border-[#D8CBBF] text-xs font-medium text-[#2D2420] hover:bg-[#EDF1EA] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <ImagePlus className="w-3.5 h-3.5 text-[#8A4B4E]" aria-hidden="true" />
-                  <span>{hasPhoto ? 'Change photo' : 'Choose from gallery'}</span>
-                </button>
-
-                {hasPhoto && onRemovePhoto && (
-                  <button
-                    type="button"
-                    onClick={() => onRemovePhoto(activeMemory.id)}
-                    className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#E5DBD0] text-xs font-medium text-[#675850] hover:text-[#8A4B4E] hover:bg-[#F6E6E5] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    aria-label="Remove photo"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Remove</span>
-                  </button>
-                )}
-              </div>
-            )}
           </div>
 
           {/* Right: date, title, and longer heartfelt note */}

@@ -1,26 +1,20 @@
-import { ChangeEvent, useRef, useState } from 'react';
-import { ImagePlus } from 'lucide-react';
+import { useState } from 'react';
 import { MemoryItem } from '../types';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 
 interface PolaroidGalleryProps {
   memories: MemoryItem[];
   onSelectMemory: (memory: MemoryItem) => void;
-  onUploadPhoto: (memoryId: string, file: File) => void;
 }
 
 function PolaroidCard({
   memory,
   onSelect,
-  onUpload,
 }: {
   memory: MemoryItem;
   onSelect: () => void;
-  onUpload: (file: File) => void;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
   const hasPhoto = Boolean(memory.image) && !imgFailed;
 
   const tapeColorClass =
@@ -37,39 +31,14 @@ function PolaroidCard({
       ? 'right-6 rotate-6'
       : 'left-1/2 -translate-x-1/2 rotate-1';
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setImgFailed(false);
-      onUpload(file);
-    }
-    // Reset so picking the same image twice still fires onChange
-    event.target.value = '';
-  };
-
-  const handlePhotoAreaClick = () => {
-    if (hasPhoto) {
-      onSelect();
-    } else {
-      fileInputRef.current?.click();
-    }
-  };
-
   return (
-    <div
+    <button
+      type="button"
+      onClick={onSelect}
       style={{ transform: `rotate(${memory.tiltDeg}deg)` }}
-      className="polaroid-card group relative w-full text-left p-3 sm:p-3.5 pb-6 sm:pb-7 rounded-[4px] border border-[#EDE5DA]"
+      className="polaroid-card group relative w-full text-left p-3 sm:p-3.5 pb-6 sm:pb-7 rounded-[4px] border border-[#EDE5DA] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A4B4E]/60 focus-visible:ring-offset-4 focus-visible:ring-offset-[#FAF6F0]"
+      aria-label={`Open memory: ${memory.title}`}
     >
-      {/* Hidden gallery file picker */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleFileChange}
-        className="hidden"
-        aria-label={`Choose photo for ${memory.title}`}
-      />
-
       {/* Translucent washi tape strip */}
       <span
         aria-hidden="true"
@@ -77,24 +46,9 @@ function PolaroidCard({
       />
 
       {/* Photo container (4:3 aspect) */}
-      <button
-        type="button"
-        onClick={handlePhotoAreaClick}
-        className="relative block aspect-[4/3] w-full overflow-hidden bg-[#F2EBE1] rounded-[2px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A4B4E]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFDF9]"
-        aria-label={
-          hasPhoto
-            ? `Open memory: ${memory.title} from ${memory.date}`
-            : `Add a photo from your gallery for ${memory.title}`
-        }
-      >
+      <div className="relative block aspect-[4/3] w-full overflow-hidden bg-[#F2EBE1] rounded-[2px]">
         {!hasPhoto ? (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#F6E6E5]/85 via-[#FAF6F0] to-[#EDF1EA]/85 border border-dashed border-[#D8CBBF] rounded-[2px] transition-colors duration-200 group-hover:from-[#F2DCD9] group-hover:to-[#E2EAD9] group-hover:border-[#B9A497]">
-            <ImagePlus
-              className="w-9 h-9 text-[#8A4B4E]/65 transition-transform duration-200 group-hover:scale-110 group-hover:text-[#8A4B4E]"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-          </div>
+          <div className="w-full h-full bg-gradient-to-br from-[#F6E6E5]/85 via-[#FAF6F0] to-[#EDF1EA]/85 rounded-[2px]" />
         ) : (
           <img
             src={memory.image}
@@ -102,33 +56,32 @@ function PolaroidCard({
             referrerPolicy="no-referrer"
             loading="lazy"
             onError={() => setImgFailed(true)}
-            className="w-full h-full object-cover scale-[1.03] transition-transform duration-500 ease-out group-hover:scale-[1.07]"
+            style={memory.objectPosition ? { objectPosition: memory.objectPosition } : undefined}
+            className={`w-full h-full ${
+              memory.fit === 'contain'
+                ? 'object-contain bg-[#EFE8DE]'
+                : 'object-cover scale-[1.03] transition-transform duration-500 ease-out group-hover:scale-[1.07]'
+            }`}
           />
         )}
-      </button>
+      </div>
 
-      {/* Polaroid caption chin (click to read the note) */}
-      <button
-        type="button"
-        onClick={onSelect}
-        className="block w-full text-left pt-4 px-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A4B4E]/50 rounded"
-        aria-label={`Read note for ${memory.title}`}
-      >
+      {/* Polaroid caption chin */}
+      <div className="block w-full text-left pt-4 px-1">
         <p className="font-serif italic text-[17px] leading-snug text-[#2D2420]">
           {memory.caption}
         </p>
         {memory.date && (
           <p className="mt-1.5 text-xs text-[#675850]">{memory.date}</p>
         )}
-      </button>
-    </div>
+      </div>
+    </button>
   );
 }
 
 export function PolaroidGallery({
   memories,
   onSelectMemory,
-  onUploadPhoto,
 }: PolaroidGalleryProps) {
   const { ref, isVisible } = useRevealOnScroll(0.08);
 
@@ -161,7 +114,6 @@ export function PolaroidGallery({
               key={memory.id}
               memory={memory}
               onSelect={() => onSelectMemory(memory)}
-              onUpload={(file) => onUploadPhoto(memory.id, file)}
             />
           ))}
         </div>
