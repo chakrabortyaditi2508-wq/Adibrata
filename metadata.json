@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Two Months of Us",
+  "description": "A private, warm single-page anniversary scrapbook celebrating 60 days together since October 19, 2026.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
